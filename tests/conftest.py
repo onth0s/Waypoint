@@ -9,6 +9,8 @@ import pytest
 
 from waypoint import store
 
+REAL_PROJECT_DIR = store.PROJECT_DIR
+
 
 @pytest.fixture(autouse=True)
 def isolate_project_dir_and_env(monkeypatch, tmp_path):
@@ -41,14 +43,14 @@ def isolate_project_dir_and_env(monkeypatch, tmp_path):
             )
         try:
             b = store.load_bookmarks()
-            is_dummy_seed = (
+            is_unisolated_seed = (
                 list(b.bookmarks.keys()) == ["wp"]
-                and b.bookmarks.get("wp") == str(store.PROJECT_DIR)
+                and b.bookmarks.get("wp") == str(REAL_PROJECT_DIR)
             )
-            if is_dummy_seed:
+            if is_unisolated_seed:
                 warnings.warn(
-                    f"Test resolved to only default seed bookmark 'wp' -> {store.PROJECT_DIR}. "
-                    "Verify test isolation or seed bookmarks explicitly.",
+                    f"Test resolved to unisolated seed bookmark 'wp' -> {REAL_PROJECT_DIR}. "
+                    "Verify test isolation.",
                     UserWarning,
                     stacklevel=2,
                 )

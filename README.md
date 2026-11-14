@@ -68,6 +68,7 @@ wp default <path|~>     → point the default at an arbitrary directory or home 
 ```
 wp store                 → show where bookmarks are stored
 wp store <alias|path|~>  → store bookmarks at <alias> target or <path> (auto-creates directory if missing)
+wp store null            → reset bookmark storage to the default location (~/.waypoint)
 wp config                → show where bookmarks are stored
 wp config home <path>    → store bookmarks at <path>
 wp config home null      → reset to the default location (~/.waypoint)
@@ -136,7 +137,7 @@ Reserved keywords: `add`, `rm`, `mv`, `ls`, `list`, `default`, `set`, `get`, `st
 
 ## Data
 
-Two YAML files (`waypoint.yaml` and `history.yaml`), stored at a configurable path (default: `~/.waypoint`). Override with `WP_HOME` env var or `wp config home <path>` (which writes `config.yaml` in the project dir).
+Two YAML files (`waypoint.yaml` and `history.yaml`), stored at a configurable path (default: `~/.waypoint`). Override with `WP_HOME` env var or `wp config home <path>` (which writes `config.yaml` in `%APPDATA%\waypoint\config.yaml`, or `WP_CONFIG` if set).
 
 ### `waypoint.yaml` — bookmarks
 
@@ -171,16 +172,17 @@ CLI's undo walks it newest-first.
 ### `config.yaml` — tool settings
 
 ```yaml
-# Where waypoint.yaml lives. Default: same dir as this config.
+# Where waypoint.yaml lives. Default: ~/.waypoint
 # Override here if you want bookmarks on a different drive / cloud-synced folder.
 home: null  # null = default (~/.waypoint)
 ```
 
+`config.yaml` is stored at `%APPDATA%\waypoint\config.yaml` (or `~/.waypoint/config.yaml` if `APPDATA` is unset), and can be overridden via the `WP_CONFIG` env var.
+
 Resolution order for data files (`waypoint.yaml`, `history.yaml`):
-1. File in `cwd` (if `waypoint.yaml` or `history.yaml` exists in the current working directory)
-2. `WP_HOME` env var (if set and non-empty)
-3. `config.yaml` → `home` key (if non-null)
-4. Default: `~/.waypoint` — `Path.home() / ".waypoint"` in `waypoint/store.py` (`config.yaml` with `home: null` resolves to `~/.waypoint`)
+1. `WP_HOME` env var (if set and non-empty)
+2. `config.yaml` → `home` key (if non-null)
+3. Default: `~/.waypoint` — `Path.home() / ".waypoint"` in `waypoint/store.py` (`config.yaml` with `home: null` resolves to `~/.waypoint`)
 
 ## Stack
 
@@ -214,11 +216,11 @@ Waypoint/
 │   ├── clipboard.py          ← clipboard helper utilities
 │   ├── commands/             ← command handler package
 │   │   ├── __init__.py
-│   │   ├── nav.py            ← navigation handlers (_nav, _record_origin)
-│   │   ├── history.py        ← history & undo handlers (_undo, _history)
-│   │   ├── bookmarks.py      ← bookmark management (_add, _rm, _ls, _default, _set)
-│   │   ├── config.py         ← configuration handler (_config)
-│   │   └── launcher.py       ← external app launcher & help (_open, _help)
+│   │   ├── nav.py            ← navigation handlers (cmd_nav, record_origin)
+│   │   ├── history.py        ← history & undo handlers (cmd_undo, cmd_history)
+│   │   ├── bookmarks.py      ← bookmark management (cmd_add, cmd_rm, cmd_mv, cmd_ls, cmd_default, cmd_set, cmd_get)
+│   │   ├── config.py         ← configuration handlers (cmd_config, cmd_store)
+│   │   └── launcher.py       ← external app launcher & help (cmd_open, cmd_help)
 │   ├── prompts.py            ← interactive prompting
 │   ├── constants.py          ← shared constants (exit codes, temp slot, history caps)
 │   ├── output.py             ← rich output helpers

@@ -115,6 +115,9 @@ def cmd_help(console: Console, full: bool = False) -> int:
             "  [cyan]wp store <alias|path|~>[/cyan] "
             "set bookmark storage directory (creates if missing)"
         )
+        console.print(
+            "  [cyan]wp store null[/cyan]          reset bookmark storage directory to default"
+        )
         console.print("  [cyan]wp config[/cyan]              show configured storage home")
         console.print(
             "  [cyan]wp config home <path>[/cyan]  set persistent storage home directory"
@@ -141,17 +144,17 @@ def cmd_help(console: Console, full: bool = False) -> int:
         console.print("     Notes: Stack of visited directories (newest at bottom, row 0).")
         console.print(f"            Auto-deduped and capped to {UNDO_STACK} entries (UNDO_STACK).")
         console.print()
-        console.print("  [cyan]3. config.yaml[/cyan] (Global Settings in Project Dir)")
+        console.print(
+            "  [cyan]3. config.yaml[/cyan] (User Settings in %APPDATA%\\waypoint or WP_CONFIG)"
+        )
         console.print("     Schema:")
         console.print("       home: null | \"<custom_data_directory_path>\"")
         console.print("     Notes: Sets global fallback folder for waypoint.yaml and history.yaml.")
         console.print()
         console.print("[bold cyan]Data Resolution Order (Highest to Lowest Precedence)[/bold cyan]")
-        console.print("  1. CWD: waypoint.yaml / history.yaml in current working directory")
-        console.print("  2. WP_HOME: environment variable (if non-empty)")
-        console.print("  3. config.yaml: `home` setting (if non-null)")
-        console.print("  4. Default: ~/.waypoint (user profile directory)")
-        console.print("  (Note: CWD resolution is evaluated independently per file)")
+        console.print("  1. WP_HOME: environment variable (if non-empty)")
+        console.print("  2. config.yaml: `home` setting (if non-null)")
+        console.print("  3. Default: ~/.waypoint (user profile directory)")
         console.print()
         console.print("[bold cyan]Shell Protocol Contract[/bold cyan]")
         console.print(

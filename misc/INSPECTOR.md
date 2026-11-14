@@ -183,16 +183,13 @@ interactive prompts (known, AGENTS.md), so L2 must NOT assert prompt visibility.
 | `WP_HOME` empty + config `home: B` | resolution order (131-134) | waypoint.yaml lives in B (config wins) |
 | `WP_HOME` unset + config `home: null` | resolution order (131-134) | waypoint.yaml lives in default `~/.waypoint` |
 
-Precedence probe procedure (the `T\config` fixture does NOT work — the tool reads
-`config.yaml` from the project dir, which is gitignored):
+Precedence probe procedure (use `WP_CONFIG=T\config\config.yaml` to isolate
+`config.yaml` from the real `%APPDATA%\waypoint\config.yaml`):
 
-1. Confirm the fixture is inert with one `wp config` run: no config under `T` is
-   consulted.
-2. Seed the config home through the CLI itself: `wp config home <B>` (writes the
-   repo `config.yaml`), then run the three precedence rows.
-3. Restore with `wp config home null`. Restoration is MANDATORY — these probes
-   mutate the real, gitignored `config.yaml`. Verify indirectly via `wp config`
-   with `WP_HOME` unset (must report `~/.waypoint`). Do not read the file.
+1. Seed `WP_CONFIG=T\config\config.yaml` through the CLI itself: `wp config home <B>`,
+   then run the three precedence rows.
+2. Restore/verify with `wp config home null` and confirm `wp config` with
+   `WP_HOME` unset reports `~/.waypoint`.
 
 ### Open locations (dispatch-only)
 

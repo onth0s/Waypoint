@@ -180,8 +180,7 @@ def _run_wrapper(tmp_path):
         encoding="utf-8",
     )
 
-    # WP_HOME pins the data dir; the child's cwd already has waypoint.yaml, which
-    # takes precedence, so this only keeps history.yaml inside the fixture.
+    # WP_HOME pins the data dir for the child shell.
     env = {**os.environ, "WP_HOME": str(work)}
     env.pop("WP_NAV_OUT", None)
     return work, subprocess.run(

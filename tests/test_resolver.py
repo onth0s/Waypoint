@@ -21,6 +21,7 @@ from waypoint.resolver import (
     UndoCmd,
     UsageError,
     parse_args,
+    resolve_user_path,
     validate_alias,
 )
 
@@ -221,10 +222,20 @@ def test_parse_force_flag(argv, expected):
     assert parse_args(argv) == expected
 
 
-@pytest.mark.parametrize("argv", [["-F", "a", "b"]])
+@pytest.mark.parametrize("argv", [["-F", "a", "b"], ["dev", "extra"], ["dev", "-F", "extra"]])
 def test_parse_force_flag_rejects_extra_args(argv):
     with pytest.raises(UsageError):
         parse_args(argv)
+
+
+def test_resolve_user_path_expands_env_vars_and_drive_roots(monkeypatch, tmp_path):
+    import os
+
+    monkeypatch.setenv("WP_TEST_DIR", str(tmp_path))
+    assert resolve_user_path("%WP_TEST_DIR%") == str(tmp_path)
+    assert resolve_user_path("$env:WP_TEST_DIR") == str(tmp_path)
+    assert resolve_user_path("$WP_TEST_DIR") == str(tmp_path)
+    assert resolve_user_path("C:") == os.path.abspath("C:" + os.sep)
 
 
 @pytest.mark.parametrize("argv", [["ls", "-F"], ["undo", "-F"], ["add", "-F"]])

@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import os
+import re
 from dataclasses import dataclass
 
 from waypoint.constants import EXIT_USAGE, WaypointError
@@ -29,6 +31,7 @@ __all__ = [
     "parse_args",
     "validate_alias",
     "looks_like_path",
+    "resolve_user_path",
 ]
 
 # -F is a nav flag rather than a subcommand: `wp <alias> -F` offers to create a
@@ -187,9 +190,11 @@ def parse_args(argv: list[str]) -> Command:
         # Greedy alias rule. -F is stripped here so `wp <alias> -F` parses; a
         # reserved head falls through to the subcommand dispatch below, so
         # `wp ls -F` still reaches `ls` and rejects the stray flag.
-        if FORCE_FLAG in rest:
-            return NavCmd(alias=head, force=True)
-        return NavCmd(alias=head)
+        has_force = FORCE_FLAG in rest
+        extra = [a for a in rest if a != FORCE_FLAG]
+        if extra:
+            raise UsageError("usage: wp [-F] [<alias>]")
+        return NavCmd(alias=head, force=has_force)
     if head == "_record_history":
         if not rest:
             raise UsageError("usage: wp _record_history <path> ...")
@@ -307,6 +312,18 @@ def looks_like_path(arg: str) -> bool:
     if arg.startswith("$"):
         return True
     return len(arg) == 2 and arg[1] == ":" and arg[0].isalpha()
+
+
+_PS_ENV_RE = re.compile(r"\$env:([A-Za-z_][A-Za-z0-9_]*)", re.IGNORECASE)
+
+
+def resolve_user_path(raw: str) -> str:
+    """Expand PowerShell/Windows/POSIX env vars, tilde, and bare drive roots to an absolute path."""
+    normalized = _PS_ENV_RE.sub(r"$\1", raw)
+    expanded = os.path.expanduser(os.path.expandvars(normalized))
+    if len(expanded) == 2 and expanded[1] == ":" and expanded[0].isalpha():
+        expanded += os.sep
+    return os.path.abspath(expanded)
 
 
 def _require(rest: list[str], count: int, message: str) -> None:

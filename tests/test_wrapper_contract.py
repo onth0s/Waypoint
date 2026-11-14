@@ -86,7 +86,7 @@ def test_install_ps1_runs_force_flag_live_with_nav_side_channel():
     therefore runs live and returns its target through the WP_NAV_OUT side
     channel rather than stdout."""
     text = (PROJECT_DIR / "install.ps1").read_text(encoding="utf-8")
-    assert "`$force = `$args -contains '-F'" in text, "missing -F live detection"
+    assert "`$force = `$args -ccontains '-F'" in text, "missing case-sensitive -F live detection"
     assert "`$force -or (`$args.Count -gt 0" in text, (
         "-F must be able to force the live branch on its own"
     )

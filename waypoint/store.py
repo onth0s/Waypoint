@@ -21,6 +21,7 @@ else:
 import yaml
 
 from waypoint.constants import UNDO_STACK, WaypointError
+from waypoint.resolver import resolve_user_path
 
 __all__ = [
     "Bookmarks",
@@ -134,10 +135,10 @@ def data_dir() -> Path:
     """
     env = os.environ.get("WP_HOME")
     if env and env.strip():
-        return Path(env).expanduser()
+        return Path(resolve_user_path(env))
     home = load_config()["home"]
     if home:
-        return Path(home).expanduser()
+        return Path(resolve_user_path(home))
     return Path.home() / ".waypoint"
 
 
@@ -198,9 +199,7 @@ def save_config_home(path: str | None) -> None:
     home = (
         "null"
         if path is None
-        else yaml.safe_dump(
-            os.path.abspath(os.path.expanduser(path)), default_style=None
-        ).strip()
+        else yaml.safe_dump(resolve_user_path(path), default_style=None).strip()
     )
     payload = (
         "# Where waypoint.yaml lives. Default: ~/.waypoint\n"

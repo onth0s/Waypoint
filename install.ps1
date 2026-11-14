@@ -93,7 +93,7 @@ function global:wp {
     `$interactiveCmds = @('add')
     # -F creates a missing target directory and reports it, so stdout is not a
     # single bare path. It runs live and returns the path through the file below.
-    `$force = `$args -contains '-F'
+    `$force = `$args -ccontains '-F'
     if (`$force -or (`$args.Count -gt 0 -and `$interactiveCmds -contains `$args[0])) {
         # The cd protocol reads the bare path off captured stdout, which -F cannot
         # use because it prints a success line first. This file carries the path.

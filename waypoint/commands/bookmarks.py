@@ -12,7 +12,16 @@ from waypoint import clipboard, store
 from waypoint.constants import EXIT_ERROR, EXIT_OK, TEMP_SLOT
 from waypoint.output import err, hint, ok, warn
 from waypoint.prompts import prompt_name
-from waypoint.resolver import AddCmd, DefaultCmd, GetCmd, MvCmd, RmCmd, SetCmd, looks_like_path
+from waypoint.resolver import (
+    AddCmd,
+    DefaultCmd,
+    GetCmd,
+    MvCmd,
+    RmCmd,
+    SetCmd,
+    looks_like_path,
+    resolve_user_path,
+)
 
 __all__ = [
     "cmd_add",
@@ -32,12 +41,12 @@ def cmd_add(cmd: AddCmd, console: Console) -> int:
     explicit_alias, path_arg = cmd.alias, cmd.path
     b = store.load_bookmarks()
     if path_arg is not None:
-        target = os.path.abspath(os.path.expanduser(path_arg))
+        target = resolve_user_path(path_arg)
     elif explicit_alias is not None:
         target = os.getcwd()
     else:
         target = clipboard.clipboard_path() or os.getcwd()
-    target = os.path.abspath(os.path.expanduser(target))
+    target = resolve_user_path(target)
     if not os.path.isdir(target):
         err(console, f"not a directory: {target}")
         return EXIT_ERROR
@@ -75,7 +84,7 @@ def cmd_rm(cmd: RmCmd, console: Console) -> int:
 
 def cmd_mv(cmd: MvCmd, console: Console) -> int:
     alias = cmd.alias
-    new_path = os.path.abspath(os.path.expanduser(cmd.new_path))
+    new_path = resolve_user_path(cmd.new_path)
     if not os.path.isdir(new_path):
         err(console, f"not a directory: {new_path}")
         return EXIT_ERROR
@@ -194,7 +203,7 @@ def set_default_target(arg: str | None, console: Console) -> int:
             ok(console, f"Default is now {arg}")
             return EXIT_OK
         if looks_like_path(arg):
-            return set_temp_slot(os.path.abspath(os.path.expanduser(arg)), b, console)
+            return set_temp_slot(resolve_user_path(arg), b, console)
     raise store.BookmarkNotFoundError(arg)
 
 

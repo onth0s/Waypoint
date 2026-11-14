@@ -9,7 +9,7 @@ from rich.console import Console
 from waypoint import store
 from waypoint.constants import EXIT_ERROR, EXIT_OK
 from waypoint.output import err, ok
-from waypoint.resolver import ConfigCmd, StoreCmd
+from waypoint.resolver import ConfigCmd, StoreCmd, resolve_user_path
 
 __all__ = ["cmd_config", "cmd_store", "reset_home"]
 
@@ -32,7 +32,7 @@ def cmd_config(cmd: ConfigCmd, console: Console) -> int:
     if target.strip().lower() == "null":
         # Documented default (config.yaml: `home: null` = ~/.waypoint).
         return reset_home(console, prefix="Home")
-    target = os.path.abspath(os.path.expanduser(target))
+    target = resolve_user_path(target)
     store.save_config_home(target)
     ok(console, f"Home set to {target}")
     return EXIT_OK
@@ -53,12 +53,10 @@ def cmd_store(cmd: StoreCmd, console: Console) -> int:
     b = store.load_bookmarks()
     if arg in b.bookmarks:
         target_path = b.bookmarks[arg]
-    elif arg.startswith("~"):
-        target_path = os.path.expanduser(arg)
     elif arg.strip().lower() == "null":
         return reset_home(console, prefix="Store home")
     else:
-        target_path = os.path.abspath(os.path.expanduser(arg))
+        target_path = resolve_user_path(arg)
 
     try:
         os.makedirs(target_path, exist_ok=True)

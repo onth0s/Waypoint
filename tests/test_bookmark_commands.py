@@ -4,6 +4,7 @@ import io
 import re
 import types
 
+import pytest
 from rich.console import Console
 
 from waypoint import clipboard, store
@@ -290,8 +291,8 @@ def test_mv_nonexistent_alias_errors(tmp_path, capsys):
     target.mkdir()
 
     cmd = MvCmd(alias="nope", new_path=str(target))
-    rc = cmd_mv(cmd, console)
-    assert rc == EXIT_ERROR
+    with pytest.raises(store.BookmarkNotFoundError):
+        cmd_mv(cmd, console)
 
 
 def test_mv_nonexistent_path_errors(tmp_path, capsys):

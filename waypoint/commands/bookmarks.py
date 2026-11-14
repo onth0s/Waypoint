@@ -62,18 +62,11 @@ def cmd_add(cmd: AddCmd, console: Console) -> int:
 
 
 def cmd_rm(cmd: RmCmd, console: Console) -> int:
-    alias = cmd.alias
     with store.transaction():
         b = store.load_bookmarks()
-        if (
-            alias not in b.bookmarks
-            and alias.endswith(" *")
-            and alias.removesuffix(" *") in b.bookmarks
-        ):
-            alias = alias.removesuffix(" *")
+        alias = b.resolve_alias(cmd.alias)
         if alias not in b.bookmarks:
-            err(console, f"No bookmark {alias!r}.")
-            return EXIT_ERROR
+            raise store.BookmarkNotFoundError(alias)
         was_default = b.remove(alias)
         store.save_bookmarks(b)
     ok(console, f"Removed {alias}")
@@ -83,16 +76,15 @@ def cmd_rm(cmd: RmCmd, console: Console) -> int:
 
 
 def cmd_mv(cmd: MvCmd, console: Console) -> int:
-    alias = cmd.alias
     new_path = resolve_user_path(cmd.new_path)
     if not os.path.isdir(new_path):
         err(console, f"not a directory: {new_path}")
         return EXIT_ERROR
     with store.transaction():
         b = store.load_bookmarks()
+        alias = b.resolve_alias(cmd.alias)
         if alias not in b.bookmarks:
-            err(console, f"No bookmark {alias!r}.")
-            return EXIT_ERROR
+            raise store.BookmarkNotFoundError(alias)
         b.bookmarks[alias] = new_path
         store.save_bookmarks(b)
     ok(console, f"Moved {alias} -> {new_path}")
@@ -197,10 +189,11 @@ def set_default_target(arg: str | None, console: Console) -> int:
             return set_temp_slot(os.getcwd(), b, console)
         if arg is None:
             return set_temp_slot(clipboard.clipboard_path() or os.getcwd(), b, console)
-        if arg in b.bookmarks:
-            b.set_default(arg)
+        resolved = b.resolve_alias(arg)
+        if resolved in b.bookmarks:
+            b.set_default(resolved)
             store.save_bookmarks(b)
-            ok(console, f"Default is now {arg}")
+            ok(console, f"Default is now {resolved}")
             return EXIT_OK
         if looks_like_path(arg):
             return set_temp_slot(resolve_user_path(arg), b, console)
@@ -219,7 +212,7 @@ def cmd_get(cmd: GetCmd, console: Console) -> int:
     """Print a bookmark's path and copy it to the clipboard (default if no alias)."""
     b = store.load_bookmarks()
     if cmd.alias is not None:
-        alias = cmd.alias
+        alias = b.resolve_alias(cmd.alias)
         target = b.bookmarks.get(alias)
         if target is None:
             raise store.BookmarkNotFoundError(alias)

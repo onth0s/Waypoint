@@ -44,7 +44,7 @@ def record_origin(target: str) -> None:
 def cmd_nav(cmd: NavCmd, console: Console) -> int:
     b = store.load_bookmarks()
     if cmd.alias is not None:
-        alias = cmd.alias
+        alias = b.resolve_alias(cmd.alias)
         target = b.bookmarks.get(alias)
         if target is None:
             err(console, f"No bookmark {alias!r}.")

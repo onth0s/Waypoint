@@ -54,7 +54,7 @@ class BookmarkNotFoundError(WaypointError):
 
     def __init__(self, alias: str) -> None:
         self.alias = alias
-        super().__init__(f"No bookmark '{alias}'.")
+        super().__init__(f"No bookmark {alias!r}.")
 
 
 @dataclass
@@ -62,6 +62,16 @@ class Bookmarks:
     bookmarks: dict[str, str]
     default: str | None
     _prev_default: str | None = None
+
+    def resolve_alias(self, alias: str) -> str:
+        """Normalize an alias, stripping a copy-pasted ' *' default suffix if needed."""
+        if (
+            alias not in self.bookmarks
+            and alias.endswith(" *")
+            and alias.removesuffix(" *") in self.bookmarks
+        ):
+            return alias.removesuffix(" *")
+        return alias
 
     def set_default(self, alias: str) -> None:
         """Set a bookmark as default and clear any previously remembered default."""
@@ -150,6 +160,14 @@ def history_path() -> Path:
     return data_dir() / "history.yaml"
 
 
+def _default_config_path() -> Path:
+    """Preferred user-level config.yaml path (%APPDATA%/waypoint or ~/.waypoint)."""
+    appdata = os.environ.get("APPDATA")
+    if appdata and appdata.strip():
+        return Path(appdata) / "waypoint" / "config.yaml"
+    return Path.home() / ".waypoint" / "config.yaml"
+
+
 def config_path() -> Path:
     """Location of config.yaml.
 
@@ -159,11 +177,7 @@ def config_path() -> Path:
     env = os.environ.get("WP_CONFIG")
     if env and env.strip():
         return Path(env).expanduser()
-    appdata = os.environ.get("APPDATA")
-    if appdata and appdata.strip():
-        target = Path(appdata) / "waypoint" / "config.yaml"
-    else:
-        target = Path.home() / ".waypoint" / "config.yaml"
+    target = _default_config_path()
 
     if not target.is_file():
         legacy = PROJECT_DIR / "config.yaml"
@@ -209,11 +223,7 @@ def save_config_home(path: str | None) -> None:
     # If WP_CONFIG was not explicitly set and config_path returned legacy in PROJECT_DIR,
     # migrate write to preferred appdata location.
     if not os.environ.get("WP_CONFIG") and cfg_file == PROJECT_DIR / "config.yaml":
-        appdata = os.environ.get("APPDATA")
-        if appdata and appdata.strip():
-            cfg_file = Path(appdata) / "waypoint" / "config.yaml"
-        else:
-            cfg_file = Path.home() / ".waypoint" / "config.yaml"
+        cfg_file = _default_config_path()
     _atomic_write(cfg_file, payload)
 
 

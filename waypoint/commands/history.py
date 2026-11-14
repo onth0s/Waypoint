@@ -54,19 +54,20 @@ def cmd_undo(cmd: UndoCmd, console: Console) -> int:
     """Jump to history row N (0 = current dir). Rows newer than the target are
     pruned (unless it's a no-move jump to the current dir, which must keep it)."""
     count = cmd.steps
-    entries = store.load_history()
-    live = _get_live_entries(entries)
-    if not live or count > len(live) - 1:
-        err(console, "No navigation history to undo.")
-        hint(console, "Navigate somewhere with [bold]wp <alias>[/bold] first.")
-        return EXIT_ERROR
+    with store.transaction():
+        entries = store.load_history()
+        live = _get_live_entries(entries)
+        if not live or count > len(live) - 1:
+            err(console, "No navigation history to undo.")
+            hint(console, "Navigate somewhere with [bold]wp <alias>[/bold] first.")
+            return EXIT_ERROR
 
-    # live is ordered oldest -> newest. Row 0 is the newest entry (current dir),
-    # row N is live[-(N+1)].
-    target_idx, target_path = live[-(count + 1)]
-    if os.path.normcase(target_path) != os.path.normcase(os.getcwd()):
-        # Prune history up to the target entry's raw index (stale entries skipped)
-        store.save_history(entries[:target_idx])
+        # live is ordered oldest -> newest. Row 0 is the newest entry (current dir),
+        # row N is live[-(N+1)].
+        target_idx, target_path = live[-(count + 1)]
+        if os.path.normcase(target_path) != os.path.normcase(os.getcwd()):
+            # Prune history up to the target entry's raw index (stale entries skipped)
+            store.save_history(entries[:target_idx])
     sys.stdout.write(target_path + "\n")
     return EXIT_OK
 

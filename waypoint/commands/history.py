@@ -17,9 +17,6 @@ __all__ = [
     "cmd_history",
     "cmd_record_history",
     "push_unique_history",
-    "_undo",
-    "_history",
-    "_record_history_entry",
 ]
 
 
@@ -98,9 +95,3 @@ def cmd_history(cmd: HistoryCmd, console: Console) -> int:
     if hidden > 0:
         hint(console, f"({hidden} more; run [bold]wp h --all[/bold])")
     return EXIT_OK
-
-
-# Backward-compatibility aliases
-_undo = cmd_undo
-_history = cmd_history
-_record_history_entry = cmd_record_history

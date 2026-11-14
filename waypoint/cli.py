@@ -53,6 +53,8 @@ from waypoint.resolver import (
     parse_args,
 )
 
+__all__ = ["main", "dispatch"]
+
 
 def main(argv: list[str] | None = None) -> int:
     # The `wp` wrapper captures stdout (pipe), which would make rich drop color;
@@ -90,34 +92,36 @@ def main(argv: list[str] | None = None) -> int:
 
 def dispatch(cmd: Command, console: Console) -> int:
     """Route a parsed command to its handler."""
-    if isinstance(cmd, RecordHistoryCmd):
-        return cmd_record_history(cmd)
-    if isinstance(cmd, NavCmd):
-        return cmd_nav(cmd, console)
-    if isinstance(cmd, UndoCmd):
-        return cmd_undo(cmd, console)
-    if isinstance(cmd, HistoryCmd):
-        return cmd_history(cmd, console)
-    if isinstance(cmd, AddCmd):
-        return cmd_add(cmd, console)
-    if isinstance(cmd, RmCmd):
-        return cmd_rm(cmd, console)
-    if isinstance(cmd, MvCmd):
-        return cmd_mv(cmd, console)
-    if isinstance(cmd, LsCmd):
-        return cmd_ls(console)
-    if isinstance(cmd, DefaultCmd):
-        return cmd_default(cmd, console)
-    if isinstance(cmd, SetCmd):
-        return cmd_set(cmd, console)
-    if isinstance(cmd, GetCmd):
-        return cmd_get(cmd, console)
-    if isinstance(cmd, ConfigCmd):
-        return cmd_config(cmd, console)
-    if isinstance(cmd, StoreCmd):
-        return cmd_store(cmd, console)
-    if isinstance(cmd, HelpCmd):
-        return cmd_help(console, full=cmd.full)
-    if isinstance(cmd, OpenCmd):
-        return cmd_open(cmd.kind, console)
-    raise UsageError(f"unknown command: {cmd}")
+    match cmd:
+        case RecordHistoryCmd():
+            return cmd_record_history(cmd)
+        case NavCmd():
+            return cmd_nav(cmd, console)
+        case UndoCmd():
+            return cmd_undo(cmd, console)
+        case HistoryCmd():
+            return cmd_history(cmd, console)
+        case AddCmd():
+            return cmd_add(cmd, console)
+        case RmCmd():
+            return cmd_rm(cmd, console)
+        case MvCmd():
+            return cmd_mv(cmd, console)
+        case LsCmd():
+            return cmd_ls(console)
+        case DefaultCmd():
+            return cmd_default(cmd, console)
+        case SetCmd():
+            return cmd_set(cmd, console)
+        case GetCmd():
+            return cmd_get(cmd, console)
+        case ConfigCmd():
+            return cmd_config(cmd, console)
+        case StoreCmd():
+            return cmd_store(cmd, console)
+        case HelpCmd():
+            return cmd_help(console, full=cmd.full)
+        case OpenCmd():
+            return cmd_open(cmd.kind, console)
+        case _:
+            raise UsageError(f"unknown command: {cmd}")

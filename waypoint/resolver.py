@@ -230,11 +230,7 @@ def parse_args(argv: list[str]) -> Command:
     if head == "set":
         if len(rest) > 1:
             raise UsageError("usage: wp set [alias|path]")
-        if not rest:
-            return SetCmd(arg=None)
-        if rest[0] == ".":
-            return SetCmd(arg=".")
-        return SetCmd(arg=rest[0])
+        return SetCmd(arg=rest[0] if rest else None)
     if head == "get":
         if len(rest) > 1:
             raise UsageError("usage: wp get [alias]")

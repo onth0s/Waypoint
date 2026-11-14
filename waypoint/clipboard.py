@@ -6,6 +6,8 @@ import os
 
 import pyperclip
 
+__all__ = ["clipboard_path", "copy_text"]
+
 
 def clipboard_path() -> str | None:
     """Clipboard text if it is an existing path (paste from Explorer), else None."""

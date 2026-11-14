@@ -35,3 +35,25 @@ def test_history_preview_is_positive_int():
     assert isinstance(HISTORY_PREVIEW, int)
     assert HISTORY_PREVIEW > 0
     assert HISTORY_PREVIEW < UNDO_STACK
+
+
+def test_source_and_scripts_are_pure_ascii():
+    """All .py and .ps1 files must be ASCII-only to avoid cp1252/profile encoding issues."""
+    from pathlib import Path
+
+    repo_root = Path(__file__).resolve().parent.parent
+    for folder in ("waypoint", "tests", "scripts"):
+        for path in (repo_root / folder).rglob("*"):
+            if path.suffix in (".py", ".ps1"):
+                text = path.read_text(encoding="utf-8")
+                bad = [
+                    (i + 1, c)
+                    for i, line in enumerate(text.splitlines())
+                    for c in line
+                    if ord(c) > 127
+                ]
+                assert not bad, f"Non-ASCII in {path.relative_to(repo_root)}: {bad}"
+    install_ps1 = repo_root / "install.ps1"
+    text = install_ps1.read_text(encoding="utf-8")
+    bad = [(i + 1, c) for i, line in enumerate(text.splitlines()) for c in line if ord(c) > 127]
+    assert not bad, f"Non-ASCII in install.ps1: {bad}"

@@ -22,12 +22,6 @@ __all__ = [
     "create_dir",
     "emit_target",
     "NAV_OUT_ENV",
-    "_nav",
-    "_default_target",
-    "_require_dir",
-    "_create_dir",
-    "_emit_target",
-    "_record_origin",
 ]
 
 # The wrapper must run -F live so the create prompt is visible, and a live
@@ -129,12 +123,3 @@ def emit_target(target: str, console: Console) -> None:
             err(console, f"cannot hand off navigation target: {e}")
             # Fall through to stdout so the wrapper still has something to read.
     sys.stdout.write(target + "\n")
-
-
-# Backward-compatibility aliases
-_nav = cmd_nav
-_default_target = default_target
-_require_dir = require_dir
-_create_dir = create_dir
-_emit_target = emit_target
-_record_origin = record_origin

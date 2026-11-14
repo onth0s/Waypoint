@@ -11,7 +11,7 @@ from waypoint.constants import EXIT_ERROR, EXIT_OK
 from waypoint.output import err, ok
 from waypoint.resolver import ConfigCmd, StoreCmd
 
-__all__ = ["cmd_config", "cmd_store", "_config", "_store"]
+__all__ = ["cmd_config", "cmd_store", "reset_home"]
 
 
 def reset_home(console: Console, prefix: str = "Home") -> int:
@@ -69,8 +69,3 @@ def cmd_store(cmd: StoreCmd, console: Console) -> int:
     store.save_config_home(target_path)
     ok(console, f"Store home set to {target_path}")
     return EXIT_OK
-
-
-# Backward-compatibility aliases
-_config = cmd_config
-_store = cmd_store

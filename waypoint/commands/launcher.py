@@ -12,7 +12,7 @@ from waypoint.commands.nav import default_target, require_dir
 from waypoint.constants import EXIT_ERROR, EXIT_OK, HISTORY_PREVIEW, UNDO_STACK
 from waypoint.output import err
 
-__all__ = ["cmd_open", "cmd_help", "_open", "_help"]
+__all__ = ["cmd_open", "cmd_help"]
 
 
 def cmd_open(kind: str, console: Console) -> int:
@@ -226,8 +226,3 @@ def cmd_help(console: Console, full: bool = False) -> int:
         "(aliases, flags, resolution rules)"
     )
     return EXIT_OK
-
-
-# Backward-compatibility aliases
-_open = cmd_open
-_help = cmd_help

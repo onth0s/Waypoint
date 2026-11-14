@@ -23,17 +23,8 @@ __all__ = [
     "cmd_set",
     "cmd_get",
     "set_default_target",
+    "set_temp_slot",
     "row_style",
-    "_add",
-    "_rm",
-    "_ls",
-    "_default",
-    "_set",
-    "_get",
-    "_set_temp_slot",
-    "_mv",
-    "_row_style",
-    "_set_default",
 ]
 
 
@@ -239,16 +230,3 @@ def cmd_get(cmd: GetCmd, console: Console) -> int:
     else:
         warn(console, "Couldn't copy to clipboard.")
     return EXIT_OK
-
-
-# Backward-compatibility aliases
-_add = cmd_add
-_rm = cmd_rm
-_mv = cmd_mv
-_ls = cmd_ls
-_row_style = row_style
-_set_temp_slot = set_temp_slot
-_set_default = set_default_target
-_default = cmd_default
-_set = cmd_set
-_get = cmd_get

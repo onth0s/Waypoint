@@ -11,14 +11,12 @@ from waypoint.constants import EXIT_ERROR, WaypointError
 from waypoint.output import err, hint
 from waypoint.resolver import UsageError, validate_alias
 
+__all__ = ["PromptCancelled", "resolve_collision", "prompt_name"]
+
 
 class PromptCancelled(WaypointError):
     """Interactive prompt aborted by the user (EOF / Ctrl+C / 'cancel')."""
     exit_code: int = EXIT_ERROR
-
-
-# Backward-compatibility alias
-_Cancelled = PromptCancelled
 
 
 def resolve_collision(name: str, b: store.Bookmarks, console: Console) -> str | None:
@@ -39,10 +37,6 @@ def resolve_collision(name: str, b: store.Bookmarks, console: Console) -> str | 
         return None  # signal: re-prompt
     # "o" / "override": fall through with the same name
     return name
-
-
-# Backward-compatibility alias
-_resolve_collision = resolve_collision
 
 
 def prompt_name(b: store.Bookmarks, explicit: str | None, console: Console) -> str:

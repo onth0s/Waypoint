@@ -280,8 +280,6 @@ def _atomic_write(path: Path, payload: str) -> None:
             except PermissionError as e:
                 last_err = e
                 if attempt < 3:
-                    import time
-
                     time.sleep(0.015 * (2**attempt))
                 else:
                     raise last_err from None

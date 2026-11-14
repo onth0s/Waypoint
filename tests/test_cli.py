@@ -78,7 +78,7 @@ def test_nav_missing_dir(monkeypatch, tmp_path, capsys):
 
 
 def test_wrapper_protocol_invariant(monkeypatch, tmp_path, capsys):
-    """No non-nav command may print exactly one line that is an existing dir —
+    """No non-nav command may print exactly one line that is an existing dir --
     the PowerShell wrapper would mis-cd on it."""
     target = _add_dev(monkeypatch, tmp_path)
     assert _run(monkeypatch, tmp_path, ["add", "dev", str(target)]) == 0

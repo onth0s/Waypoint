@@ -188,3 +188,40 @@ def test_plain_nav_ignores_side_channel_when_unset(tmp_path, monkeypatch, capsys
 
     assert rc == EXIT_OK
     assert out.splitlines() == [str(target)]
+
+
+def test_nav_default_missing_key_errors(tmp_path):
+    console = _color_console()
+    store.save_bookmarks(store.Bookmarks(bookmarks={}, default="ghost"))
+    rc = cmd_nav(NavCmd(alias=None), console)
+    assert rc == EXIT_ERROR
+    assert "no longer exists" in _ANSI.sub("", console.file.getvalue())
+
+
+def test_nav_force_create_dir_oserror(tmp_path, monkeypatch):
+    console = _color_console()
+    gone = tmp_path / "gone"
+    store.save_bookmarks(store.Bookmarks(bookmarks={"proj": str(gone)}, default=None))
+
+    def fail_makedirs(*args, **kwargs):
+        raise OSError("permission denied")
+
+    monkeypatch.setattr("os.makedirs", fail_makedirs)
+    rc = cmd_nav(NavCmd(alias="proj", force=True), console)
+    assert rc == EXIT_ERROR
+    assert "Cannot create directory" in _ANSI.sub("", console.file.getvalue())
+
+
+def test_emit_target_falls_back_to_stdout_on_oserror(tmp_path, monkeypatch, capsys):
+    console = _color_console()
+    bad_path = tmp_path / "nonexistent_dir" / "nav.txt"
+    monkeypatch.setenv(NAV_OUT_ENV, str(bad_path))
+    target = tmp_path / "there"
+    target.mkdir()
+    store.save_bookmarks(store.Bookmarks(bookmarks={"proj": str(target)}, default=None))
+
+    rc = cmd_nav(NavCmd(alias="proj", force=True), console)
+    out = capsys.readouterr().out
+    assert rc == EXIT_OK
+    assert str(target) in out
+    assert "cannot hand off navigation target" in _ANSI.sub("", console.file.getvalue())

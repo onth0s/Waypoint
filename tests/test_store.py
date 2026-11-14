@@ -234,3 +234,76 @@ def test_atomic_write_retries_transient_permission_error(monkeypatch, tmp_path):
     store._atomic_write(target, "success")
     assert target.read_text(encoding="utf-8") == "success"
     assert attempts == 3
+
+
+def test_atomic_write_exhausts_retries_and_cleans_tmp(monkeypatch, tmp_path):
+    target = tmp_path / "locked.txt"
+
+    def always_locked(src, dst):
+        raise PermissionError("Locked")
+
+    monkeypatch.setattr(store.os, "replace", always_locked)
+    with pytest.raises(PermissionError):
+        store._atomic_write(target, "data")
+    leftover = list(tmp_path.glob("locked.txt.*.tmp"))
+    assert leftover == []
+
+
+def test_config_path_appdata_home_and_legacy_fallback(monkeypatch, tmp_path):
+    monkeypatch.delenv("WP_CONFIG", raising=False)
+    monkeypatch.setattr(store, "PROJECT_DIR", tmp_path)
+
+    # 1. APPDATA set
+    appdata = tmp_path / "appdata"
+    monkeypatch.setenv("APPDATA", str(appdata))
+    assert store.config_path() == appdata / "waypoint" / "config.yaml"
+
+    # 2. APPDATA unset -> ~/.waypoint/config.yaml
+    monkeypatch.delenv("APPDATA", raising=False)
+    assert store.config_path() == Path.home() / ".waypoint" / "config.yaml"
+
+    # 3. Legacy fallback in PROJECT_DIR when target doesn't exist
+    legacy = tmp_path / "config.yaml"
+    legacy.write_text("home: null\n", encoding="utf-8")
+    monkeypatch.setenv("APPDATA", str(appdata))
+    assert store.config_path() == legacy
+
+    # 4. save_config_home migrates legacy write to APPDATA
+    store.save_config_home(str(tmp_path / "new_home"))
+    migrated = appdata / "waypoint" / "config.yaml"
+    assert migrated.is_file()
+    assert store.config_path() == migrated
+
+
+def test_empty_yaml_files_and_invalid_default_types(monkeypatch, tmp_path):
+    cfg = tmp_path / "config.yaml"
+    cfg.write_text("", encoding="utf-8")
+    monkeypatch.setenv("WP_CONFIG", str(cfg))
+    assert store.load_config() == {"home": None}
+
+    data = tmp_path / "data"
+    data.mkdir()
+    monkeypatch.setenv("WP_HOME", str(data))
+    (data / "waypoint.yaml").write_text("", encoding="utf-8")
+    assert store.load_bookmarks() == store.Bookmarks(bookmarks={}, default=None)
+
+    (data / "history.yaml").write_text("", encoding="utf-8")
+    assert store.load_history() == []
+
+    (data / "waypoint.yaml").write_text("bookmarks: {}\ndefault: 123\n", encoding="utf-8")
+    with pytest.raises(store.StoreError):
+        store.load_bookmarks()
+
+    (data / "waypoint.yaml").write_text(
+        "bookmarks: {}\ndefault: null\n_prev_default: 123\n", encoding="utf-8"
+    )
+    assert store.load_bookmarks()._prev_default is None
+
+
+def test_transaction_falls_open_on_oserror(monkeypatch, tmp_path):
+    def fail_open(*args, **kwargs):
+        raise OSError("read-only fs")
+
+    monkeypatch.setattr(store.os, "open", fail_open)
+    with store.transaction(target_dir=tmp_path):
+        pass  # should yield cleanly without raising

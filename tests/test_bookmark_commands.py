@@ -400,3 +400,36 @@ def test_ls_escapes_bracketed_path_segment(tmp_path):
     assert cmd_ls(console) == EXIT_OK
 
     assert str(target) in buf.getvalue()
+
+
+def test_add_explicit_alias_uses_cwd(monkeypatch, tmp_path, capsys):
+    monkeypatch.chdir(tmp_path)
+    rc = cmd_add(AddCmd(alias="here", path=None), Console())
+    capsys.readouterr()
+    assert rc == EXIT_OK
+    assert store.load_bookmarks().bookmarks["here"] == str(tmp_path)
+
+
+def test_get_error_paths_and_clipboard_failure(tmp_path, monkeypatch, capsys):
+    console = Console()
+    # 1. No default bookmark
+    store.save_bookmarks(store.Bookmarks(bookmarks={}, default=None))
+    assert cmd_get(GetCmd(alias=None), console) == EXIT_ERROR
+    assert "No default bookmark" in capsys.readouterr().out
+
+    # 2. Default bookmark points to missing key
+    store.save_bookmarks(store.Bookmarks(bookmarks={}, default="ghost"))
+    assert cmd_get(GetCmd(alias=None), console) == EXIT_ERROR
+    assert "no longer exists" in capsys.readouterr().out
+
+    # 3. Clipboard copy failure warns cleanly
+    target = tmp_path / "proj"
+    target.mkdir()
+    store.save_bookmarks(store.Bookmarks(bookmarks={"proj": str(target)}, default="proj"))
+
+    def fail_copy(_text):
+        raise RuntimeError("no clipboard")
+
+    monkeypatch.setattr(clipboard, "pyperclip", types.SimpleNamespace(copy=fail_copy))
+    assert cmd_get(GetCmd(alias="proj"), console) == EXIT_OK
+    assert "Couldn't copy to clipboard" in capsys.readouterr().out

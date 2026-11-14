@@ -1373,3 +1373,52 @@ def test_set_dot_dot_points_to_parent(monkeypatch, tmp_path, capsys):
     assert b.default == "temp"
     assert b.bookmarks["temp"] == os.path.normpath(str(tmp_path))
 
+
+def test_open_cmd_shim_and_missing_default(monkeypatch, tmp_path, capsys):
+    calls = []
+    monkeypatch.setattr("shutil.which", lambda exe: r"C:\tools\code.cmd")
+    monkeypatch.setattr(subprocess, "Popen", lambda argv, **k: calls.append(argv) or None)
+    assert _run(monkeypatch, tmp_path, ["-vs"]) == 0
+    capsys.readouterr()
+    assert calls[0][:2] == ["cmd", "/c"]
+
+    # Missing default dir
+    _run(monkeypatch, tmp_path, ["rm", "wp"])
+    capsys.readouterr()
+    assert _run(monkeypatch, tmp_path, ["."]) == 1
+    capsys.readouterr()
+
+
+def test_store_makedirs_oserror(monkeypatch, tmp_path, capsys):
+    def fail_makedirs(*args, **kwargs):
+        raise OSError("disk full")
+
+    monkeypatch.setattr("os.makedirs", fail_makedirs)
+    rc = _run(monkeypatch, tmp_path, ["store", str(tmp_path / "bad")])
+    out = capsys.readouterr().out
+    assert rc == 1
+    assert "cannot create directory" in out
+
+
+def test_prompts_eof_and_invalid_reprompt(monkeypatch, tmp_path, capsys):
+    # 1. EOFError on Bookmark name prompt
+    def raise_eof(*args, **kwargs):
+        raise EOFError
+
+    monkeypatch.setattr("waypoint.prompts.Prompt.ask", raise_eof)
+    assert _run(monkeypatch, tmp_path, ["add"]) == 1
+    assert "Cancelled" in capsys.readouterr().out
+
+    # 2. Invalid interactive alias re-prompts until valid
+    answers = iter(["bad alias", "good"])
+    monkeypatch.setattr("waypoint.prompts.Prompt.ask", lambda *a, **k: next(answers))
+    monkeypatch.chdir(tmp_path)
+    assert _run(monkeypatch, tmp_path, ["add"]) == 0
+    capsys.readouterr()
+    assert "good" in store.load_bookmarks().bookmarks
+
+    # 3. EOFError on collision prompt
+    monkeypatch.setattr("waypoint.prompts.Prompt.ask", raise_eof)
+    assert _run(monkeypatch, tmp_path, ["add", "good", str(tmp_path)]) == 1
+    assert "Cancelled" in capsys.readouterr().out
+

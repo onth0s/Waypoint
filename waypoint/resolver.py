@@ -16,6 +16,7 @@ __all__ = [
     "AddCmd",
     "RmCmd",
     "MvCmd",
+    "PruneCmd",
     "LsCmd",
     "DefaultCmd",
     "SetCmd",
@@ -48,6 +49,7 @@ RESERVED = {
     "add",
     "rm",
     "mv",
+    "prune",
     "ls",
     "list",
     "default",
@@ -98,6 +100,11 @@ class RmCmd:
 class MvCmd:
     alias: str
     new_path: str
+
+
+@dataclass
+class PruneCmd:
+    pass
 
 
 @dataclass
@@ -161,6 +168,7 @@ Command = (
     | AddCmd
     | RmCmd
     | MvCmd
+    | PruneCmd
     | LsCmd
     | DefaultCmd
     | SetCmd
@@ -229,6 +237,9 @@ def parse_args(argv: list[str]) -> Command:
         if len(rest) != 2:
             raise UsageError("usage: wp mv <alias> <new_path>")
         return MvCmd(alias=rest[0], new_path=rest[1])
+    if head == "prune":
+        _require(rest, 0, "wp prune takes no arguments")
+        return PruneCmd()
     if head == "default":
         _require(rest, 1, "usage: wp default <alias|path>")
         return DefaultCmd(arg=rest[0])

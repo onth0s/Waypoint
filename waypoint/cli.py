@@ -22,6 +22,7 @@ from waypoint.commands.bookmarks import (
     cmd_get,
     cmd_ls,
     cmd_mv,
+    cmd_prune,
     cmd_rm,
     cmd_set,
 )
@@ -44,6 +45,7 @@ from waypoint.resolver import (
     MvCmd,
     NavCmd,
     OpenCmd,
+    PruneCmd,
     RecordHistoryCmd,
     RmCmd,
     SetCmd,
@@ -107,6 +109,8 @@ def dispatch(cmd: Command, console: Console) -> int:
             return cmd_rm(cmd, console)
         case MvCmd():
             return cmd_mv(cmd, console)
+        case PruneCmd():
+            return cmd_prune(console)
         case LsCmd():
             return cmd_ls(console)
         case DefaultCmd():

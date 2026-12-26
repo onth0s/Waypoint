@@ -109,6 +109,7 @@ def test_wrapper_protocol_invariant(monkeypatch, tmp_path, capsys):
         ["rm", "web"],
         ["rm", "dev"],
         ["mv", "dev", str(target)],
+        ["prune"],
     ]
     for argv in cases:
         rc = _run(monkeypatch, tmp_path, argv)
@@ -1421,4 +1422,31 @@ def test_prompts_eof_and_invalid_reprompt(monkeypatch, tmp_path, capsys):
     monkeypatch.setattr("waypoint.prompts.Prompt.ask", raise_eof)
     assert _run(monkeypatch, tmp_path, ["add", "good", str(tmp_path)]) == 1
     assert "Cancelled" in capsys.readouterr().out
+
+
+def test_prune_cli_end_to_end(monkeypatch, tmp_path, capsys):
+    alive = tmp_path / "alive"
+    gone = tmp_path / "gone"
+    alive.mkdir()
+    gone.mkdir()
+    assert _run(monkeypatch, tmp_path, ["add", "live", str(alive)]) == 0
+    assert _run(monkeypatch, tmp_path, ["add", "dead", str(gone)]) == 0
+    gone.rmdir()
+    capsys.readouterr()
+
+    rc = _run(monkeypatch, tmp_path, ["ls"])
+    ls_out = capsys.readouterr().out
+    assert rc == 0
+    assert "wp prune" in ls_out
+
+    rc = _run(monkeypatch, tmp_path, ["prune"])
+    prune_out = capsys.readouterr().out
+    assert rc == 0
+    assert "Pruned 1 bookmark(s): dead" in prune_out
+    assert "dead" not in store.load_bookmarks().bookmarks
+    assert "live" in store.load_bookmarks().bookmarks
+
+    rc = _run(monkeypatch, tmp_path, ["prune", "extra"])
+    assert rc == 2
+    capsys.readouterr()
 

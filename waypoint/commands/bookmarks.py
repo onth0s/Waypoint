@@ -27,6 +27,7 @@ __all__ = [
     "cmd_add",
     "cmd_rm",
     "cmd_mv",
+    "cmd_prune",
     "cmd_ls",
     "cmd_default",
     "cmd_set",
@@ -88,6 +89,25 @@ def cmd_mv(cmd: MvCmd, console: Console) -> int:
         b.bookmarks[alias] = new_path
         store.save_bookmarks(b)
     ok(console, f"Moved {alias} -> {new_path}")
+    return EXIT_OK
+
+
+def cmd_prune(console: Console) -> int:
+    """Remove all bookmarks whose target directory no longer exists."""
+    with store.transaction():
+        b = store.load_bookmarks()
+        missing = [alias for alias, path in b.bookmarks.items() if not os.path.isdir(path)]
+        if not missing:
+            hint(console, "No missing bookmarks to prune.")
+            return EXIT_OK
+        was_default = False
+        for alias in missing:
+            if b.remove(alias):
+                was_default = True
+        store.save_bookmarks(b)
+    ok(console, f"Pruned {len(missing)} bookmark(s): {', '.join(missing)}")
+    if was_default:
+        warn(console, "default bookmark removed -- run: [bold]wp default <alias>[/bold]")
     return EXIT_OK
 
 
@@ -163,7 +183,8 @@ def cmd_ls(console: Console) -> int:
         warn(
             console,
             f"{missing_count} bookmark(s) point to missing paths -- "
-            "use [bold]wp mv <alias> <new_path>[/bold] to repoint",
+            "use [bold]wp mv <alias> <new_path>[/bold] to repoint "
+            "or [bold]wp prune[/bold] to remove them",
         )
     else:
         hint(console, "* = default bookmark")

@@ -13,6 +13,7 @@ from waypoint.commands.bookmarks import (
     cmd_get,
     cmd_ls,
     cmd_mv,
+    cmd_prune,
     cmd_rm,
     row_style,
     set_default_target,
@@ -349,7 +350,8 @@ def test_ls_missing_warning_renders_command_without_literal_tags(tmp_path):
     plain = _ANSI.sub("", buf.getvalue())
     assert "[bold]" not in plain
     assert "[/bold]" not in plain
-    assert "use wp mv <alias> <new_path> to repoint" in plain
+    collapsed = " ".join(plain.split())
+    assert "use wp mv <alias> <new_path> to repoint or wp prune to remove them" in collapsed
 
 
 def test_ls_all_alive_no_warning(tmp_path, capsys):
@@ -433,3 +435,62 @@ def test_get_error_paths_and_clipboard_failure(tmp_path, monkeypatch, capsys):
     monkeypatch.setattr(clipboard, "pyperclip", types.SimpleNamespace(copy=fail_copy))
     assert cmd_get(GetCmd(alias="proj"), console) == EXIT_OK
     assert "Couldn't copy to clipboard" in capsys.readouterr().out
+
+
+# --- wp prune tests --------------------------------------------------------
+
+
+def test_prune_removes_all_missing_and_keeps_alive(tmp_path, capsys):
+    console = Console()
+    alive = tmp_path / "alive"
+    alive.mkdir()
+    b = store.Bookmarks(
+        bookmarks={
+            "live": str(alive),
+            "gone1": str(tmp_path / "gone1"),
+            "gone2": str(tmp_path / "gone2"),
+        },
+        default="live",
+    )
+    store.save_bookmarks(b)
+
+    rc = cmd_prune(console)
+    out = capsys.readouterr().out
+    assert rc == EXIT_OK
+    assert "Pruned 2 bookmark(s): gone1, gone2" in out
+    assert "Warning" not in out
+
+    after = store.load_bookmarks()
+    assert after.bookmarks == {"live": str(alive)}
+    assert after.default == "live"
+
+
+def test_prune_warns_when_default_was_missing(tmp_path, capsys):
+    console = Console()
+    b = store.Bookmarks(bookmarks={"gone": str(tmp_path / "gone")}, default="gone")
+    store.save_bookmarks(b)
+
+    rc = cmd_prune(console)
+    out = capsys.readouterr().out
+    assert rc == EXIT_OK
+    assert "Pruned 1 bookmark(s): gone" in out
+    assert "Warning" in out
+    assert "default bookmark removed" in out
+
+    after = store.load_bookmarks()
+    assert after.bookmarks == {}
+    assert after.default is None
+    assert after._prev_default == "gone"
+
+
+def test_prune_when_none_missing_hints(tmp_path, capsys):
+    console = Console()
+    alive = tmp_path / "alive"
+    alive.mkdir()
+    store.save_bookmarks(store.Bookmarks(bookmarks={"live": str(alive)}, default="live"))
+
+    rc = cmd_prune(console)
+    out = capsys.readouterr().out
+    assert rc == EXIT_OK
+    assert "No missing bookmarks to prune." in out
+    assert store.load_bookmarks().bookmarks == {"live": str(alive)}

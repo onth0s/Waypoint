@@ -109,7 +109,7 @@ def test_wrapper_protocol_invariant(monkeypatch, tmp_path, capsys):
         ["rm", "web"],
         ["rm", "dev"],
         ["mv", "dev", str(target)],
-        ["prune"],
+        ["prune", "--force"],
     ]
     for argv in cases:
         rc = _run(monkeypatch, tmp_path, argv)
@@ -1427,11 +1427,15 @@ def test_prompts_eof_and_invalid_reprompt(monkeypatch, tmp_path, capsys):
 def test_prune_cli_end_to_end(monkeypatch, tmp_path, capsys):
     alive = tmp_path / "alive"
     gone = tmp_path / "gone"
+    gone2 = tmp_path / "gone2"
     alive.mkdir()
     gone.mkdir()
+    gone2.mkdir()
     assert _run(monkeypatch, tmp_path, ["add", "live", str(alive)]) == 0
     assert _run(monkeypatch, tmp_path, ["add", "dead", str(gone)]) == 0
+    assert _run(monkeypatch, tmp_path, ["add", "dead2", str(gone2)]) == 0
     gone.rmdir()
+    gone2.rmdir()
     capsys.readouterr()
 
     rc = _run(monkeypatch, tmp_path, ["ls"])
@@ -1439,12 +1443,34 @@ def test_prune_cli_end_to_end(monkeypatch, tmp_path, capsys):
     assert rc == 0
     assert "wp prune" in ls_out
 
+    # Decline interactive prompt keeps bookmarks intact
+    monkeypatch.setattr("waypoint.prompts.Confirm.ask", lambda *a, **k: False)
     rc = _run(monkeypatch, tmp_path, ["prune"])
+    assert rc == 0
+    assert "Cancelled." in capsys.readouterr().out
+    assert "dead" in store.load_bookmarks().bookmarks
+
+    # --force skips prompt
+    def boom(*_a, **_k):
+        raise AssertionError("--force/-F must not prompt")
+
+    monkeypatch.setattr("waypoint.prompts.Confirm.ask", boom)
+    rc = _run(monkeypatch, tmp_path, ["prune", "--force"])
     prune_out = capsys.readouterr().out
     assert rc == 0
-    assert "Pruned 1 bookmark(s): dead" in prune_out
+    assert "Pruned 2 bookmark(s): dead, dead2" in prune_out
     assert "dead" not in store.load_bookmarks().bookmarks
+    assert "dead2" not in store.load_bookmarks().bookmarks
     assert "live" in store.load_bookmarks().bookmarks
+
+    # -F also skips prompt
+    gone.mkdir()
+    assert _run(monkeypatch, tmp_path, ["add", "dead", str(gone)]) == 0
+    gone.rmdir()
+    capsys.readouterr()
+    rc = _run(monkeypatch, tmp_path, ["prune", "-F"])
+    assert rc == 0
+    assert "Pruned 1 bookmark(s): dead" in capsys.readouterr().out
 
     rc = _run(monkeypatch, tmp_path, ["prune", "extra"])
     assert rc == 2

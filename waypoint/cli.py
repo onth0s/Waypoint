@@ -110,7 +110,7 @@ def dispatch(cmd: Command, console: Console) -> int:
         case MvCmd():
             return cmd_mv(cmd, console)
         case PruneCmd():
-            return cmd_prune(console)
+            return cmd_prune(cmd, console)
         case LsCmd():
             return cmd_ls(console)
         case DefaultCmd():

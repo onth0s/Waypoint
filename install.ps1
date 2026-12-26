@@ -90,7 +90,7 @@ function global:wp {
     # Commands that perform interactive rich prompts (Prompt.ask / Confirm.ask).
     # Capturing stdout via @() would buffer stdout on the pipe, causing invisible
     # prompts. Run live.
-    `$interactiveCmds = @('add')
+    `$interactiveCmds = @('add', 'prune')
     # -F creates a missing target directory and reports it, so stdout is not a
     # single bare path. It runs live and returns the path through the file below.
     `$force = `$args -ccontains '-F'

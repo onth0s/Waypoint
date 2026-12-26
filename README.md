@@ -55,7 +55,7 @@ wp add <alias> <path>   → bookmark <path> as <alias>
 wp add .                → bookmark current dir (shorthand, same as bare `wp add`)
 wp rm <alias>           → delete a bookmark
 wp mv <alias> <path>   → repoint <alias> to a new directory
-wp prune               → remove all bookmarks pointing to missing paths
+wp prune [--force|-F]  → remove all bookmarks pointing to missing paths (prompts y/N unless --force/-F)
 wp ls, wp list           → list all bookmarks
 wp get [alias]           → print a bookmark's path and copy it to the clipboard (default if omitted)
 wp set [alias|path|~]   → set default (clipboard → cwd → temp slot; `~` resolves to home)

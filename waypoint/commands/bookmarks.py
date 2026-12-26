@@ -11,12 +11,13 @@ from rich.table import Column, Table
 from waypoint import clipboard, store
 from waypoint.constants import EXIT_ERROR, EXIT_OK, TEMP_SLOT
 from waypoint.output import err, hint, ok, warn
-from waypoint.prompts import prompt_name
+from waypoint.prompts import confirm_prune, prompt_name
 from waypoint.resolver import (
     AddCmd,
     DefaultCmd,
     GetCmd,
     MvCmd,
+    PruneCmd,
     RmCmd,
     SetCmd,
     looks_like_path,
@@ -92,20 +93,35 @@ def cmd_mv(cmd: MvCmd, console: Console) -> int:
     return EXIT_OK
 
 
-def cmd_prune(console: Console) -> int:
+def cmd_prune(cmd: PruneCmd, console: Console) -> int:
     """Remove all bookmarks whose target directory no longer exists."""
+    b = store.load_bookmarks()
+    missing = [(alias, path) for alias, path in b.bookmarks.items() if not os.path.isdir(path)]
+    if not missing:
+        hint(console, "No missing bookmarks to prune.")
+        return EXIT_OK
+    if not cmd.force:
+        for alias, path in missing:
+            console.print(f"  [cyan]{escape(alias)}[/cyan] -> {escape(path)}", soft_wrap=True)
+        if not confirm_prune(len(missing), console):
+            console.print("[yellow]Cancelled.[/yellow]")
+            return EXIT_OK
+    confirmed_aliases = {alias for alias, _ in missing}
+    removed: list[str] = []
     with store.transaction():
         b = store.load_bookmarks()
-        missing = [alias for alias, path in b.bookmarks.items() if not os.path.isdir(path)]
-        if not missing:
-            hint(console, "No missing bookmarks to prune.")
-            return EXIT_OK
         was_default = False
-        for alias in missing:
-            if b.remove(alias):
-                was_default = True
-        store.save_bookmarks(b)
-    ok(console, f"Pruned {len(missing)} bookmark(s): {', '.join(missing)}")
+        for alias in list(b.bookmarks):
+            if alias in confirmed_aliases and not os.path.isdir(b.bookmarks[alias]):
+                if b.remove(alias):
+                    was_default = True
+                removed.append(alias)
+        if removed:
+            store.save_bookmarks(b)
+    if not removed:
+        hint(console, "No missing bookmarks to prune.")
+        return EXIT_OK
+    ok(console, f"Pruned {len(removed)} bookmark(s): {', '.join(removed)}")
     if was_default:
         warn(console, "default bookmark removed -- run: [bold]wp default <alias>[/bold]")
     return EXIT_OK

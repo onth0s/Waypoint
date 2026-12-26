@@ -19,7 +19,7 @@ from waypoint.commands.bookmarks import (
     set_default_target,
 )
 from waypoint.constants import EXIT_ERROR, EXIT_OK
-from waypoint.resolver import AddCmd, GetCmd, MvCmd, RmCmd
+from waypoint.resolver import AddCmd, GetCmd, MvCmd, PruneCmd, RmCmd
 
 _ANSI = re.compile(r"\x1b\[[0-9;]*m")
 
@@ -454,7 +454,7 @@ def test_prune_removes_all_missing_and_keeps_alive(tmp_path, capsys):
     )
     store.save_bookmarks(b)
 
-    rc = cmd_prune(console)
+    rc = cmd_prune(PruneCmd(force=True), console)
     out = capsys.readouterr().out
     assert rc == EXIT_OK
     assert "Pruned 2 bookmark(s): gone1, gone2" in out
@@ -470,7 +470,7 @@ def test_prune_warns_when_default_was_missing(tmp_path, capsys):
     b = store.Bookmarks(bookmarks={"gone": str(tmp_path / "gone")}, default="gone")
     store.save_bookmarks(b)
 
-    rc = cmd_prune(console)
+    rc = cmd_prune(PruneCmd(force=True), console)
     out = capsys.readouterr().out
     assert rc == EXIT_OK
     assert "Pruned 1 bookmark(s): gone" in out
@@ -489,8 +489,58 @@ def test_prune_when_none_missing_hints(tmp_path, capsys):
     alive.mkdir()
     store.save_bookmarks(store.Bookmarks(bookmarks={"live": str(alive)}, default="live"))
 
-    rc = cmd_prune(console)
+    rc = cmd_prune(PruneCmd(force=False), console)
     out = capsys.readouterr().out
     assert rc == EXIT_OK
     assert "No missing bookmarks to prune." in out
     assert store.load_bookmarks().bookmarks == {"live": str(alive)}
+
+
+def test_prune_prompts_and_respects_yes_no_and_eof(tmp_path, monkeypatch, capsys):
+    from waypoint.prompts import PromptCancelled
+
+    console = Console()
+    gone = tmp_path / "gone"
+    store.save_bookmarks(store.Bookmarks(bookmarks={"gone": str(gone)}, default=None))
+
+    # 1. Decline (N)
+    monkeypatch.setattr("waypoint.prompts.Confirm.ask", lambda *a, **k: False)
+    rc = cmd_prune(PruneCmd(force=False), console)
+    out = capsys.readouterr().out
+    assert rc == EXIT_OK
+    assert "Cancelled." in out
+    assert "gone" in out
+    assert "gone" in store.load_bookmarks().bookmarks
+
+    # 2. EOFError raises PromptCancelled
+    def raise_eof(*_a, **_k):
+        raise EOFError
+
+    monkeypatch.setattr("waypoint.prompts.Confirm.ask", raise_eof)
+    with pytest.raises(PromptCancelled):
+        cmd_prune(PruneCmd(force=False), console)
+
+    # 3. Confirm (y) removes bookmark
+    monkeypatch.setattr("waypoint.prompts.Confirm.ask", lambda *a, **k: True)
+    rc = cmd_prune(PruneCmd(force=False), console)
+    out = capsys.readouterr().out
+    assert rc == EXIT_OK
+    assert "Pruned 1 bookmark(s): gone" in out
+    assert store.load_bookmarks().bookmarks == {}
+
+
+def test_prune_rechecks_existence_under_lock(tmp_path, monkeypatch, capsys):
+    console = Console()
+    gone = tmp_path / "revived"
+    store.save_bookmarks(store.Bookmarks(bookmarks={"rev": str(gone)}, default=None))
+
+    def revive_and_confirm(*_a, **_k):
+        gone.mkdir()
+        return True
+
+    monkeypatch.setattr("waypoint.prompts.Confirm.ask", revive_and_confirm)
+    rc = cmd_prune(PruneCmd(force=False), console)
+    out = capsys.readouterr().out
+    assert rc == EXIT_OK
+    assert "No missing bookmarks to prune." in out
+    assert "rev" in store.load_bookmarks().bookmarks

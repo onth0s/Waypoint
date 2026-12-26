@@ -104,7 +104,7 @@ class MvCmd:
 
 @dataclass
 class PruneCmd:
-    pass
+    force: bool = False
 
 
 @dataclass
@@ -238,8 +238,11 @@ def parse_args(argv: list[str]) -> Command:
             raise UsageError("usage: wp mv <alias> <new_path>")
         return MvCmd(alias=rest[0], new_path=rest[1])
     if head == "prune":
-        _require(rest, 0, "wp prune takes no arguments")
-        return PruneCmd()
+        if not rest:
+            return PruneCmd(force=False)
+        if len(rest) == 1 and rest[0] in ("--force", FORCE_FLAG):
+            return PruneCmd(force=True)
+        raise UsageError(f"usage: wp prune [--force|{FORCE_FLAG}]")
     if head == "default":
         _require(rest, 1, "usage: wp default <alias|path>")
         return DefaultCmd(arg=rest[0])

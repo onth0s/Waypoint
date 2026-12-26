@@ -4,14 +4,14 @@ from __future__ import annotations
 
 from rich.console import Console
 from rich.markup import escape
-from rich.prompt import Prompt
+from rich.prompt import Confirm, Prompt
 
 from waypoint import store
 from waypoint.constants import EXIT_ERROR, WaypointError
 from waypoint.output import err, hint
 from waypoint.resolver import UsageError, validate_alias
 
-__all__ = ["PromptCancelled", "resolve_collision", "prompt_name"]
+__all__ = ["PromptCancelled", "resolve_collision", "prompt_name", "confirm_prune"]
 
 
 class PromptCancelled(WaypointError):
@@ -67,3 +67,15 @@ def prompt_name(b: store.Bookmarks, explicit: str | None, console: Console) -> s
                 continue
             return result
         return name
+
+
+def confirm_prune(count: int, console: Console) -> bool:
+    """Ask y/N confirmation before pruning missing bookmarks (defaults to No)."""
+    try:
+        return Confirm.ask(
+            f"Remove {count} missing bookmark(s)?",
+            default=False,
+            console=console,
+        )
+    except (EOFError, KeyboardInterrupt):
+        raise PromptCancelled from None

@@ -70,10 +70,10 @@ def test_interactive_commands_list_synced_with_install_ps1():
     raw_cmds = match.group(1)
     extracted_cmds = set(re.findall(r"['\"](.*?)['\"]", raw_cmds))
 
-    # `add` is the only command that prompts. -F deliberately does not -- the
-    # flag is the consent -- but it does print a success line before navigating,
-    # so it needs the live branch for the side channel, not for a prompt.
-    expected_cmds = {"add"}
+    # `add` and `prune` prompt interactively and must run live so prompts are
+    # never buffered. -F on nav does not prompt, but uses the live branch for
+    # the WP_NAV_OUT side channel.
+    expected_cmds = {"add", "prune"}
     assert extracted_cmds == expected_cmds, (
         f"$interactiveCmds in install.ps1 is {extracted_cmds}, "
         f"expected {expected_cmds}"
